@@ -48,7 +48,8 @@ export default function Hero3D(){
    setSt('ok');
   }catch(e){console.error(e);setSt('error')}})();
   const io=new IntersectionObserver(([e])=>{active=e.isIntersecting},{rootMargin:'120px'});io.observe(el);
-  const rs=()=>{ren.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix();const s=Math.min(1,cam.aspect/1.55);root.scale.setScalar(s);root.position.x=cam.aspect<1.55?-(1-s)*3.2:0;root.position.y=cam.aspect<1?-.45:cam.aspect<1.45?-.15:0};rs();addEventListener('resize',rs);
+  const rs=()=>{ren.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix();const portrait=cam.aspect<1,s=portrait?Math.min(.95,cam.aspect*1.4):Math.min(1,cam.aspect/1.55);root.scale.setScalar(s);
+   if(portrait)root.position.set(.4,1.7,0);else{root.position.x=cam.aspect<1.55?-(1-s)*3.2:0;root.position.y=cam.aspect<1.45?-.15:0}};rs();addEventListener('resize',rs);
   let mx=0,my=0,t=0;const mm=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5};addEventListener('mousemove',mm);const still=matchMedia('(prefers-reduced-motion:reduce)').matches,P=new THREE.Vector3(),pv=[...Array(80)].map(()=>Math.random());
   const loop=()=>{id=requestAnimationFrame(loop);if(!active)return;t+=still?0:.016;root.rotation.y+=((mx*.32)-root.rotation.y)*.035;root.rotation.x+=((my*.2)-root.rotation.x)*.035;G.rotation.y=-Math.PI/2+.58+Math.sin(t*.22)*.07;G.rotation.z=-.08;nrn.rotation.y+=still?0:.0016;
    if(!cur.asc)return;const V=vis.current,b=burst.current;burst.current=Math.max(0,b-.012);

@@ -294,7 +294,16 @@ select{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--li
   max-width:360px;color:var(--mut);font-size:.76rem;line-height:1.5;
 }
 @media(max-width:980px){.hero-leg{top:auto;bottom:14px;right:14px;left:auto;transform:none;flex-direction:row;gap:8px;max-width:none}.hero-leg button{padding:7px 10px}.hero-leg small{display:none}.hero-status{display:none}.hero{align-items:flex-end}}
-@media(max-width:640px){.hero h1{font-size:clamp(2.8rem,14vw,4.4rem)}.hero-actions .cta{width:100%}.hero-meta{flex-wrap:wrap;gap:12px}}
+@media(max-width:640px){
+  .hero h1{font-size:clamp(2.5rem,12vw,3.8rem)}
+  .hero-sub{font-size:1rem;margin-top:22px}
+  .hero-actions{flex-direction:column;align-items:stretch}
+  .hero-actions .cta,.hero-actions .btn-ghost{width:100%}
+  .hero-meta{flex-wrap:wrap;gap:12px}
+  .scroll-cue{display:none}
+  .hero-leg{left:12px;right:12px;flex-wrap:wrap;gap:8px}
+  .hero-leg button{flex:1 1 calc(33% - 8px);justify-content:center;padding:8px 10px}
+}
 
 /* ---------- scientific figure ---------- */
 .figsec{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:clamp(56px,7vw,88px) 0 clamp(72px,9vw,120px);max-width:1440px}
@@ -382,7 +391,7 @@ canvas.heat{display:block;width:100%;height:160px;border-radius:14px;border:1px 
 .progress-track{height:7px;border-radius:99px;background:rgba(15,91,107,.1);overflow:hidden;margin:14px 0}
 .progress-fill{height:100%;width:var(--w,0%);background:linear-gradient(90deg,var(--cy-soft),var(--deep));box-shadow:0 0 20px rgba(15,163,177,.45);transition:width .4s ease}
 .experiment-log{display:grid;gap:8px;max-height:320px;overflow:auto;padding-right:4px}
-.experiment-log>div{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.7)}
+.experiment-log>div{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.7)}
 .experiment-log b{color:var(--deep)}
 .experiment-log span{flex:1;color:var(--mut);font-size:.78rem}
 .reveal-box{border-color:rgba(46,126,143,.4);box-shadow:0 0 0 1px rgba(46,126,143,.14),0 30px 80px rgba(15,91,107,.16)}
