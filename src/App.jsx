@@ -67,7 +67,9 @@ function Heat({frames,key2,color,label}){
   frames.forEach((f,j)=>f[key2].forEach((v,i)=>{const p=((N-1-i)*c.width+j)*4,s=Math.min(v/mx,1);im.data.set(color(s),p)}));x.putImageData(im,0,0)},[frames,key2]);
  return <div className="heat-wrap"><b>{label}</b><canvas className="heat" ref={r} role="img" aria-label={label+' over space and time'}/></div>;
 }
-const cyan=s=>[46+s*188,126+s*121,143+s*106,255],vio=s=>[46+s*145,126+s*87,143+s*74,255],ice=s=>[191+s*32,213+s*31,217+s*30,255],amb=s=>[15+s*176,91+s*122,107+s*110,255];
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const ramp=(a,b)=>{const A=hx(a),B=hx(b);return s=>[...A.map((v,i)=>Math.round(v+(B[i]-v)*s)),255]};
+const amb=ramp('#E4F3F6','#0F5B6B'),cyan=ramp('#A8E4EA','#0E7C8C'),vio=ramp('#CFE9EE','#2E7E8F'),ice=ramp('#DFF4F7','#5B8B93');
 
 const Sl=({l,v,set,min,max,step,unit=''})=><label>{l}: <b className="mono" style={{color:'var(--ice)'}}>{v}{unit}</b><input type="range" {...{min,max,step}} value={v} onChange={e=>set(+e.target.value)}/></label>;
 
@@ -76,10 +78,10 @@ function Problem(){const[i,setI]=useState(0);return <section id="problem"><Revea
  <div className="tabs">{CONC.map((c,j)=><button key={j} aria-pressed={i===j} className={i===j?'on':''} onClick={()=>setI(j)}>{c.n}</button>)}</div>
  <div className="grid grid-2"><div className="panel">
   <div className="panel-title"><h3 style={{color:'#0F5B6B'}}>{CONC[i].n}</h3><small>field selector</small></div>
-  <svg viewBox="0 0 520 150" width="100%" aria-hidden><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stopColor="#DFF4F7"/><stop offset="1" stopColor="#BFD5D9"/></linearGradient></defs>
+  <svg viewBox="0 0 520 150" width="100%" aria-hidden><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stopColor="#9ADFE8"/><stop offset="1" stopColor="#2E7E8F"/></linearGradient></defs>
    <path d="M45 75 H180" stroke="url(#pg)" strokeWidth="2" opacity=".8"/><path d="M300 75 H455" stroke="url(#pg)" strokeWidth="2" opacity=".8"/>
-   {[0,1,2].map(j=><g key={j}><circle cx={120+j*140} cy="75" r={i===j?38:25} fill={CONC[j].c} opacity={i===j?.92:.18} style={{transition:'all .4s'}}/><text x={120+j*140} y="80" textAnchor="middle" fill="#0F5B6B" fontWeight="700" fontSize="26">{'uCS'[j]}</text></g>)}
-   <text x="45" y="30" fill="#BFD5D9" fontSize="12">peripheral input</text><text x="455" y="30" fill="#BFD5D9" fontSize="12">modulated output</text></svg>
+   {[0,1,2].map(j=><g key={j}><circle cx={120+j*140} cy="75" r={i===j?38:25} fill={CONC[j].c} opacity={i===j?.92:.22} style={{transition:'all .4s'}}/><text x={120+j*140} y="80" textAnchor="middle" fill="#fff" fontWeight="700" fontSize="26">{'uCS'[j]}</text></g>)}
+   <text x="45" y="30" fill="#7C9AA1" fontSize="12">peripheral input</text><text x="455" y="30" fill="#7C9AA1" fontSize="12">modulated output</text></svg>
   <p style={{marginTop:18}}>{CONC[i].t}</p><p className="note blue">C → S: inhibition accumulates fatigue · S weakens C's effect on u · C suppresses u. Interpretations remain model-level hypotheses.</p>
  </div><div className="panel"><div className="panel-title"><h3>Coupling logic</h3><small>equation view</small></div>
   <div className="eq">k·g(S)·C·u</div><p className="muted">The inhibitory term is gated by fatigue. As S rises, the same descending inhibition produces less suppression of u.</p>
@@ -88,9 +90,9 @@ function Problem(){const[i,setI]=useState(0);return <section id="problem"><Revea
  </div></div></Reveal></section>}
 
 const CONC=[
- {n:'Nociceptive activity (u)',c:'#DFF4F7',t:'Effective nociceptive activity — not a direct measure of perceived pain. It spreads in space and, because the model is bistable, a finite stimulus can push it into a persistent high-activity state.'},
- {n:'Descending inhibition (C)',c:'#BFD5D9',t:'Inhibitory modulation from descending pathways. It is driven only by the control W and suppresses u through the term k·g(S)·C·u.'},
- {n:'Inhibitory fatigue (S)',c:'#EAF7F9',t:'A slower history-dependent adaptation state: it accumulates with C (rate α) and recovers (rate β). Its reading as "inhibitory fatigue" is a hypothesis, not an established mechanism.'}];
+ {n:'Nociceptive activity (u)',c:'#0FA3B1',t:'Effective nociceptive activity — not a direct measure of perceived pain. It spreads in space and, because the model is bistable, a finite stimulus can push it into a persistent high-activity state.'},
+ {n:'Descending inhibition (C)',c:'#2E7E8F',t:'Inhibitory modulation from descending pathways. It is driven only by the control W and suppresses u through the term k·g(S)·C·u.'},
+ {n:'Inhibitory fatigue (S)',c:'#7C9AA1',t:'A slower history-dependent adaptation state: it accumulates with C (rate α) and recovers (rate β). Its reading as "inhibitory fatigue" is a hypothesis, not an established mechanism.'}];
 
 const SC={A:{t:'A · Uncontrolled activity',d:'A localized stimulus (t = 1…4) is applied. Activity grows, spreads, and stays high after the stimulus ends (bistability).',p:{Wc:0}},
  B:{t:'B · Descending inhibition',d:'Inhibition is engaged during the stimulus. Compare it with the uncontrolled run. (Control here is a simple user-set profile, not the optimum.)',p:{Wc:2}},
@@ -142,7 +144,7 @@ const GEO=[{n:'Blob (2D)',t:'Smooth curved region. Spatial optimum: cost 6.3765 
 function Results(){const[g,setG]=useState(0);return <section id="results"><Reveal><SectionHead index="06" eyebrow="Published numerical evidence" title="Numerical results from the paper" lead="Reported cost reductions are qualitative numerical findings with illustrative nondimensional parameters — not clinically validated outcomes."/>
  <div className="stat-rail"><div className="stat"><b>95.7%</b><span>1D cost reduction</span></div><div className="stat"><b>≈97.5%</b><span>2D spatial optimization</span></div><div className="stat"><b>≈99%</b><span>3D result, indicative</span></div><div className="stat"><b>≈71%</b><span>peak-activity reduction under nominal fatigue law</span></div></div>
  <div className="grid grid-2" style={{marginTop:20}}><LazyMount minHeight={330}><CostReductionChart/></LazyMount>
- <div className="panel"><div className="panel-title"><h3>Domain geometry</h3><small>schematic, not paper meshes</small></div><div className="tabs">{GEO.map((q,j)=><button key={j} aria-pressed={g===j} className={g===j?'on':''} onClick={()=>setG(j)}>{q.n}</button>)}</div><div className="row"><svg viewBox="0 0 220 120" width="230" aria-hidden>{[<path key="0" d="M30 60C20 20 90 10 140 30C190 50 150 100 90 95C50 92 35 85 30 60Z" fill="rgba(223,244,247,.08)" stroke="#DFF4F7"/>,<path key="1" d="M40 30C90 10 170 30 160 70C150 100 110 85 90 70C60 95 20 80 40 30Z" fill="rgba(191,213,217,.08)" stroke="#BFD5D9"/>,<path key="2" d="M30 15H85V55H160V95H30Z" fill="rgba(223,244,247,.08)" stroke="#EAF7F9"/>,<path key="3" d="M40 70C30 30 80 10 120 30C150 45 170 40 170 70C170 100 120 80 90 90C60 100 45 95 40 70Z" fill="rgba(223,244,247,.08)" stroke="#DFF4F7"/>,<path key="4" d="M30 20H170V90H100V50H30Z" fill="rgba(191,213,217,.08)" stroke="#BFD5D9"/>][g]}</svg><p className="editorial" style={{flex:1,minWidth:220}}>{GEO[g].t}</p></div></div></div>
+ <div className="panel"><div className="panel-title"><h3>Domain geometry</h3><small>schematic, not paper meshes</small></div><div className="tabs">{GEO.map((q,j)=><button key={j} aria-pressed={g===j} className={g===j?'on':''} onClick={()=>setG(j)}>{q.n}</button>)}</div><div className="row"><svg viewBox="0 0 220 120" width="230" aria-hidden>{[<path key="0" d="M30 60C20 20 90 10 140 30C190 50 150 100 90 95C50 92 35 85 30 60Z" fill="rgba(15,163,177,.12)" stroke="#0FA3B1"/>,<path key="1" d="M40 30C90 10 170 30 160 70C150 100 110 85 90 70C60 95 20 80 40 30Z" fill="rgba(46,126,143,.12)" stroke="#2E7E8F"/>,<path key="2" d="M30 15H85V55H160V95H30Z" fill="rgba(15,163,177,.12)" stroke="#0E7C8C"/>,<path key="3" d="M40 70C30 30 80 10 120 30C150 45 170 40 170 70C170 100 120 80 90 90C60 100 45 95 40 70Z" fill="rgba(15,163,177,.12)" stroke="#0FA3B1"/>,<path key="4" d="M30 20H170V90H100V50H30Z" fill="rgba(46,126,143,.12)" stroke="#2E7E8F"/>][g]}</svg><p className="editorial" style={{flex:1,minWidth:220}}>{GEO[g].t}</p></div></div></div>
  <p className="note">Costs are not comparable across dimensions. Shapes are schematic, not the paper's meshes.</p></Reveal></section>}
 
 function Takeaways(){return <section id="takeaways"><Reveal><SectionHead index="08" eyebrow="Synthesis" title="Scientific takeaways" lead="The strongest control is not necessarily the best control: the objective balances activity suppression, adaptation, and effort."/>
@@ -152,4 +154,15 @@ function Takeaways(){return <section id="takeaways"><Reveal><SectionHead index="
 
 function Footer(){return <footer className="footer"><div><b>Understanding Pain Modulation</b><br/>Educational interactive model</div><div>Not clinical guidance</div></footer>}
 
-export default function App(){return <><Nav/><main><Suspense fallback={<HeroShell/>}><Hero3D/></Suspense><LazyMount id="anatomy" minHeight={720}><AnatomyFigure/></LazyMount><Problem/><Scenarios/><Solution/><Simulator/><Results/><LazyMount id="challenge" minHeight={620}><Challenge/></LazyMount><Takeaways/></main><Footer/></>}
+/* ---------- cursor: soft turquoise glow that follows the pointer ---------- */
+function CursorFX(){
+ useEffect(()=>{
+  if(!matchMedia('(pointer:fine)').matches)return;
+  const mv=e=>{const d=document.documentElement.style;d.setProperty('--mx',e.clientX+'px');d.setProperty('--my',e.clientY+'px')};
+  addEventListener('mousemove',mv,{passive:true});
+  return()=>removeEventListener('mousemove',mv);
+ },[]);
+ return null;
+}
+
+export default function App(){return <><CursorFX/><Nav/><main><Suspense fallback={<HeroShell/>}><Hero3D/></Suspense><LazyMount id="anatomy" minHeight={720}><AnatomyFigure/></LazyMount><Problem/><Scenarios/><Solution/><Simulator/><Results/><LazyMount id="challenge" minHeight={620}><Challenge/></LazyMount><Takeaways/></main><Footer/></>}

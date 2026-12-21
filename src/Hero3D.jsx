@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {HeroContent} from './HeroContent.jsx';
 
-const LEG=[['u','Nociceptive activity','#DFF4F7','afferent signal'],['C','Descending inhibition','#BFD5D9','top-down control'],['S','Inhibitory fatigue','#EAF7F9','hypothesis']];
+const LEG=[['u','Nociceptive activity','#0FA3B1','afferent signal'],['C','Descending inhibition','#2E7E8F','top-down control'],['S','Inhibitory fatigue','#7C9AA1','hypothesis']];
 /* anatomy coordinates are mm, Z-up, anterior -Y (spine bundle convention) -> scene Y-up */
 const A=(x,y,z)=>new THREE.Vector3(x,z,-y);
 const pbr=(c,o=1,rough=.48,clear=.5,em=0x0F5B6B,emiss=.32)=>new THREE.MeshPhysicalMaterial({color:c,roughness:rough,metalness:.02,clearcoat:clear,clearcoatRoughness:.42,side:THREE.DoubleSide,emissive:em,emissiveIntensity:emiss,transparent:o<1,opacity:o,envMapIntensity:.38});
@@ -22,11 +22,11 @@ export default function Hero3D(){
   ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;el.appendChild(ren.domElement);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,W()/H(),.1,100);cam.position.set(0,0,11.5);
   const pm=new THREE.PMREMGenerator(ren);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
-  sc.add(new THREE.HemisphereLight(0xEAF7F9,0x0F5B6B,.62));
+  sc.add(new THREE.HemisphereLight(0xFFFFFF,0x8FC6CE,.85));
   const dl=(c,i,x,y,z)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);sc.add(l)};
-  dl(0xEAF7F9,2.4,-5,7,8);dl(0xDFF4F7,1.55,7,2,-6);dl(0xBFD5D9,1.35,-7,-3,-5);dl(0xEAF7F9,.45,0,-6,4);
+  dl(0xFFFFFF,2.6,-5,7,8);dl(0xD9F6F8,1.6,7,2,-6);dl(0xBFEFF2,1.4,-7,-3,-5);dl(0xEAFBFC,.5,0,-6,4);
   const root=new THREE.Group();sc.add(root);const G=new THREE.Group();root.add(G);G.scale.setScalar(.0228);G.position.set(3.0,-1.35,0);
-  const B=THREE.AdditiveBlending,glow=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:B,depthWrite:false});
+  const B=THREE.NormalBlending,glow=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:B,depthWrite:false});
   const L={u:new THREE.Group(),C:new THREE.Group(),S:new THREE.Group()};Object.values(L).forEach(g=>{g.renderOrder=3;G.add(g)});
   const cur={},nrn=new THREE.Group();root.add(nrn);let PU,PC,PV,dust;const N=30,ph=[...Array(N)].map((_,i)=>i/N);
   const mkP=(n,c,s,par,op=.9)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({size:s,map:dot,transparent:true,opacity:op,blending:B,depthWrite:false,alphaTest:.01}));p.renderOrder=3;(par||G).add(p);return p};
@@ -41,10 +41,10 @@ export default function Hero3D(){
    const desc=new THREE.CatmullRomCurve3([A(-3,-8,118),A(-3,-5,100),A(-3,3,82),A(-3,4,60),A(-3,4,0),A(-3,4,-70),A(-3,4,-100)]);cur.asc=asc;cur.desc=desc;
    const path=(g,cv,col)=>{const tube=new THREE.Mesh(new THREE.TubeGeometry(cv,140,.34,10),glow(col,.24));tube.renderOrder=3;g.add(tube);
     [0.28,0.62].forEach(t=>{const a=new THREE.Mesh(new THREE.ConeGeometry(1.7,5.2,14),glow(col,.82));a.position.copy(cv.getPoint(t));a.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),cv.getTangent(t));a.renderOrder=3;g.add(a)})};
-   path(L.u,asc,0xDFF4F7);path(L.C,desc,0xBFD5D9);
-   for(let i=0;i<10;i++){const t=.46+i*.052,m=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2.9,6),glow(0xEAF7F9,.68*(1-i/10)));m.position.copy(desc.getPoint(t).add(new THREE.Vector3(4.2,0,2.8)));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),desc.getTangent(t));m.renderOrder=3;L.S.add(m)}
-   PU=mkP(N,0xDFF4F7,.13);PC=mkP(N,0xBFD5D9,.12);PV=mkP(80,0xEAF7F9,.075,root,.72);
-   dust=mkP(180,0xEAF7F9,.045,root,.28);const dp=dust.geometry.attributes.position;for(let i=0;i<180;i++)dp.setXYZ(i,(Math.random()-.5)*14,-4+Math.random()*8,(Math.random()-.5)*8);dp.needsUpdate=true;
+   path(L.u,asc,0x0FA3B1);path(L.C,desc,0x2E7E8F);
+   for(let i=0;i<10;i++){const t=.46+i*.052,m=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2.9,6),glow(0x7C9AA1,.68*(1-i/10)));m.position.copy(desc.getPoint(t).add(new THREE.Vector3(4.2,0,2.8)));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),desc.getTangent(t));m.renderOrder=3;L.S.add(m)}
+   PU=mkP(N,0x0FA3B1,.13);PC=mkP(N,0x2E7E8F,.12);PV=mkP(80,0x7C9AA1,.075,root,.72);
+   dust=mkP(180,0x9ADFE8,.045,root,.4);const dp=dust.geometry.attributes.position;for(let i=0;i<180;i++)dp.setXYZ(i,(Math.random()-.5)*14,-4+Math.random()*8,(Math.random()-.5)*8);dp.needsUpdate=true;
    setSt('ok');
   }catch(e){console.error(e);setSt('error')}})();
   const io=new IntersectionObserver(([e])=>{active=e.isIntersecting},{rootMargin:'120px'});io.observe(el);
