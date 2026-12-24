@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><meta charset="utf-8">
+<title>Nerve Keeper</title>
+<meta name="claude:search" content="A suspenseful cartoon tower defense. Hire neuron guards, spray a hose and survive pain sparks, ghosts and a boss through one night.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f6b73">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;overflow:hidden;background:#dcecef;color:#12343b;font:15px/1.4 "Trebuchet MS",system-ui,sans-serif;text-align:center;padding:6px;user-select:none}
+canvas{display:block;width:100%!important;height:auto!important;object-fit:contain;touch-action:none;border-radius:16px;border:3px solid #0f6b73;margin:0 auto}
+button{background:#0f6b73;color:#ffffff;border:0;border-bottom:4px solid #0a474d;border-radius:10px;padding:8px 13px;font:inherit;font-weight:bold;cursor:pointer;margin:4px}button[aria-pressed=true]{background:#ffc43d;border-color:#c79200}
+#say{min-height:2.5em}</style>
+<div id="say"></div><canvas id="c" width="900" height="520" aria-label="Game board"></canvas><div id="bar"></div>
+<script id="game">
+const P=[[[0,70],[220,90],[330,220],[520,250],[840,260]],[[0,260],[180,300],[330,220],[520,250],[840,260]],[[0,450],[230,430],[370,340],[520,250],[840,260]]];
+const pads=[[40,130],[40,340],[190,210],[220,370],[320,80],[350,280],[380,430],[450,160],[520,310],[620,170],[710,340],[790,180]];
+const KIND=[{n:'Zapper',cost:40,r:115,cd:.45,dmg:15,c:'#2f7fd0'},{n:'Freezer',cost:60,r:105,cd:.8,dmg:6,c:'#79c7ea'},{n:'Bomber',cost:90,r:135,cd:1.4,dmg:30,c:'#2f9e62'}];
+const FOE={spark:{hp:1,v:1,c:'#e8664f',pay:5},runner:{hp:.55,v:1.9,c:'#ffc43d',pay:5},brute:{hp:3.5,v:.6,c:'#d93a4a',pay:14},ghost:{hp:1,v:1.1,c:'#8aa6b0',pay:9},boss:{hp:28,v:.33,c:'#8e1f2b',pay:100}};
+const NIGHTS=[['7:00, stubbed toe',[0],12,['spark']],['11:00, exam panic',[0,1],22,['spark','spark','runner']],['17:00, leg day',[0,1,2],30,['spark','runner','brute']],['23:00, lights out',[0,1,2],36,['spark','runner','ghost','brute']],['3:00, The Flare wakes',[0,1,2],30,['spark','runner','ghost','brute'],1]];
+const PERKS=[['Stronger zaps',g=>g.pow*=1.25],['Bigger water tank',g=>g.tank*=1.4],['Coffee-proof guards (less fatigue)',g=>g.tire*=.75],['Heal 4 hearts',g=>g.hearts=Math.min(10,g.hearts+4)],['100 energy now',g=>g.power+=100]];
+let S,diff=1,pick=0;
+function fresh(){return{night:0,power:110,hearts:10,pow:1,tank:1,tire:1,water:1,G:pads.map(()=>null),E:[],fx:[],queue:0,timer:0,state:'title',hold:null,t:0,ev:12,dark:0,shake:0,warn:'',warnT:0,score:0,lane:0}}
+const sfx=(f,d,type)=>{if(typeof beep!='undefined')beep(f,d,type)};
+function warn(s){S.warn=s;S.warnT=3;sfx(220,.4,'sawtooth')}
+function night(){const n=S.night;return n<5?NIGHTS[n]:['Endless night '+(n-4),[0,1,2],30+n*5,['spark','runner','ghost','brute'],n%3==0]}
+const NM=['top','middle','bottom'];
+function prepare(){const d=night(),pickOf=a=>a[Math.random()*a.length|0],main=pickOf(d[1]);S.list=Array.from({length:d[2]},()=>({k:pickOf(d[3]),l:Math.random()<.65?main:pickOf(d[1])}));S.state='prep';
+const sum=d[1].map(l=>{const m={};for(const x of S.list)if(x.l==l)m[x.k]=(m[x.k]||0)+1;return NM[l]+' nerve: '+(Object.entries(m).map(([k,v])=>v+' '+k).join(', ')||'quiet')});
+ui(`<b>${d[0]}</b>${d[4]?' <b>The Flare is coming.</b>':''}<br>${sum.join(' | ')}<br>Place your guards, then`,[['Start the night',startNight]])}
+function startNight(){const d=night();S.state='play';S.queue=d[2];S.timer=4;S.boss=!!d[4];S.lane=S.list[0].l;S.ev=14;warn('Incoming from the '+['top','middle','bottom'][S.lane]+' nerve!');ui(`<b>${d[0]}</b>`)}
+const at=(p,s)=>{for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(s<=l)return[a[0]+(b[0]-a[0])*s/l,a[1]+(b[1]-a[1])*s/l];s-=l}return null};
+function spawn(k,p,s){const F=FOE[k],hp=F.hp*(28+S.night*11)*[.8,1,1.25][diff];S.E.push({k,p,s,hp,max:hp,x:0,y:-99,cold:0,huddle:0,roar:5})}
+function boom(x,y,c,n=8){for(let i=0;i<n;i++)S.fx.push({x,y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,t:.6,c})}
+function hit(e,d){e.hp-=d*(e.k=='ghost'&&e.hidden?.25:1)}
+function event(){const live=S.G.filter(g=>g&&!g.nap),r=Math.random();
+if(r<.3&&live.length){live[Math.random()*live.length|0].stun=6;warn('Sam rolls over! A guard is stunned. Tap it!')}
+else if(r<.55){S.dark=8;warn('Blackout! Only your light and your guards can see.')}
+else if(r<.8){const l=Math.random()*3|0;for(let i=0;i<4+diff;i++)spawn('runner',P[l],-i*35);warn('AMBUSH on the '+['top','middle','bottom'][l]+' nerve!')}
+else{for(const g of live)g.f=Math.min(1,g.f+.3);warn('Stress spike! All guards tire.')}}
+function update(dt){S.t+=dt;S.warnT-=dt;S.shake=Math.max(0,S.shake-dt*30);S.dark-=dt;
+for(const q of S.fx){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}S.fx=S.fx.filter(q=>q.t>0);
+if(S.state!='play')return;const d=night();S.timer-=dt;S.ev-=dt;
+if(S.ev<0&&S.night>0){S.ev=[18,13,9][diff];event()}
+if(S.timer<=0&&S.queue>0){S.queue--;S.timer=Math.max(.3,1.3-S.night*.18-diff*.1);const nx=S.list.shift();spawn(nx.k,P[nx.l],0);
+if(S.boss&&S.queue<d[2]/2){S.boss=false;spawn('boss',P[1],0);warn('THE FLARE IS AWAKE');S.shake=14;sfx(60,1.2,'sawtooth')}}
+for(const e of[...S.E]){const F=FOE[e.k];e.cold-=dt;e.s+=dt*F.v*(40+S.night*4)*(e.cold>0?.4:1);const q=at(e.p,Math.max(0,e.s));
+if(!q){S.hearts-=e.k=='boss'?10:e.k=='brute'?2:1;S.shake=12;boom(850,260,'#d93a4a',20);sfx(90,.3,'square');S.E.splice(S.E.indexOf(e),1);continue}[e.x,e.y]=q;
+e.hidden=e.k=='ghost'&&!S.G.some((g,i)=>g&&g.kind==1&&Math.hypot(pads[i][0]-e.x,pads[i][1]-e.y)<130)&&!(S.hold&&Math.hypot(S.hold[0]-e.x,S.hold[1]-e.y)<90);
+const near=S.E.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<38).length;e.huddle=near>=4&&e.k!='boss'?e.huddle+dt:0;
+if(e.huddle>1.6&&S.E.length<70){e.huddle=-3;spawn('spark',e.p,e.s-20);boom(e.x,e.y,'#ffc43d',12)}
+if(e.k=='boss'&&(e.roar-=dt)<0){e.roar=6;S.shake=10;for(let i=0;i<3;i++)spawn('runner',e.p,e.s-25*i);S.G.forEach((g,i)=>{if(g&&Math.hypot(pads[i][0]-e.x,pads[i][1]-e.y)<150)g.stun=3});warn('The Flare roars!')}}
+let spray=false;if(S.hold&&S.water>0){spray=true;S.water-=dt*.5/S.tank;for(const e of S.E)if(Math.hypot(e.x-S.hold[0],e.y-S.hold[1])<60){hit(e,dt*34*S.pow);e.cold=Math.max(e.cold,.2)}}if(!spray)S.water=Math.min(1,S.water+dt*.1);
+S.G.forEach((g,i)=>{if(!g)return;const K=KIND[g.kind],[x,y]=pads[i];g.shot-=dt;g.stun-=dt;g.beam-=dt;
+const t=g.nap||g.stun>0||g.out?null:S.E.filter(e=>!e.hidden&&Math.hypot(e.x-x,e.y-y)<K.r).sort((a,b)=>b.s-a.s)[0];
+if(!t){g.f=Math.max(0,g.f-dt*(g.nap?.14:.035));if(g.out&&g.f<.3)g.out=false;return}
+g.f=Math.min(1,g.f+dt*.06*S.tire);if(g.f>=1){g.out=true;boom(x,y,'#999',10)}
+if(g.shot<=0){g.shot=K.cd;g.beam=.12;g.to=[t.x,t.y];const dmg=K.dmg*S.pow*g.lv*(1-.75*g.f)*(g.kind==0&&linked(i)?1.25:1);
+if(g.kind==2){boom(t.x,t.y,K.c,10);for(const e of S.E)if(Math.hypot(e.x-t.x,e.y-t.y)<55){const sh=e.cold>.3;hit(e,sh?dmg*1.8:dmg);if(sh){boom(e.x,e.y,'#3b9be8',6);S.fx.push({x:e.x,y:e.y-20,vx:0,vy:-40,t:.6,c:'#0f6b73',s:'SHATTER'})}}}else{hit(t,dmg);if(g.kind==1)t.cold=1.5}sfx(500+g.kind*200,.04)}});
+for(const e of[...S.E])if(e.hp<=0){S.E.splice(S.E.indexOf(e),1);S.power+=Math.ceil(FOE[e.k].pay*[1,.8,.65][diff]);S.score+=FOE[e.k].pay*10;boom(e.x,e.y,FOE[e.k].c,e.k=='boss'?60:8)}
+if(S.hearts<=0){S.hearts=0;S.state='end';over()}else if(!S.queue&&!S.E.length){S.night++;S.state='perk';S.power+=25;for(const g of S.G)if(g){g.f*=.7;g.stun=0}perks()}}
+const linked=i=>S.G.some((o,j)=>o&&j!=i&&o.kind==0&&!o.nap&&!o.out&&Math.hypot(pads[i][0]-pads[j][0],pads[i][1]-pads[j][1])<175);
+function tap(x,y){const i=pads.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<32);if(i<0)return false;const g=S.G[i],K=KIND[pick];
+if(!g){if(S.power>=K.cost){S.power-=K.cost;S.G[i]={kind:pick,f:0,shot:0,stun:0,beam:0,lv:1,nap:false,tap:0}}}
+else if(g.stun>0)g.stun=0;else if(S.t-g.tap<.35){if(g.lv<2&&S.power>=60){S.power-=60;g.lv+=.5;g.nap=false}}else g.nap=!g.nap;if(g)g.tap=S.t;return true}
+</script>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),c=cv.getContext('2d');let ac,heart=0,highScore=0;
+function beep(f,d=.1,type='sine'){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.05,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+const best=v=>{try{if(v!=null)localStorage.setItem('nk',v);return+localStorage.getItem('nk')||0}catch(e){return 0}};
+function ui(h,btns=[]){const s=$('say');s.innerHTML=h+' ';for(const[n,f]of btns){const b=document.createElement('button');b.textContent=n;b.onclick=f;s.append(b)}}
+function howTo(){ui(`<b>How to play</b><br>Pain sparks climb the nerves to Sam's brain. Lose all 10 hearts and Sam wakes up.<br>
+1. Tap a dashed circle to hire the guard you picked below.<br>2. Guards tire as they work. Tap one to nap, tap again to wake.<br>3. Hold on sparks to spray your hose. It runs out.<br>
+4. Teams: a Bomber shatters sparks a Freezer has chilled. Two nearby Zappers hit harder.<br>5. Freezers and your hose reveal ghosts. Huddled sparks multiply.<br>
+There are five story nights, including The Flare. After that, endless nights continue until Sam wakes.<br>`,[['Got it',title]])}
+function title(){S=fresh();highScore=best();ui(`<b>Keep Sam asleep until morning.</b> Best score ${highScore}<br>`,['Gentle','Normal','Nightmare'].map((n,i)=>[n,()=>{diff=i;ac=ac||new AudioContext();prepare()}]).concat([['How to play',howTo]]))}
+function perks(){ui(`You survived. Next: <b>${night()[0]}</b>. Pick one:`,[...PERKS].sort(()=>Math.random()-.5).slice(0,3).map(([n,f])=>[n,()=>{f(S);prepare()}]))}
+function over(){highScore=best(Math.max(highScore,S.score));ui(`<b>Sam woke up screaming.</b> Score ${S.score}, night ${S.night+1}. Best score ${highScore}.`,[['Try again',title]])}
+KIND.forEach((K,i)=>{const b=document.createElement('button');b.textContent=`${K.n} ${K.cost}⚡`;b.setAttribute('aria-pressed',!i);b.onclick=()=>{pick=i;[...$('bar').querySelectorAll('button')].forEach((x,j)=>x.setAttribute('aria-pressed',j==i))};$('bar').append(b)});
+$('bar').insertAdjacentHTML('beforeend','<div>Tap a circle to hire. Tap a guard: nap or wake, or free it when stunned. Double-tap: upgrade (60⚡). Hold to spray. Freezers reveal ghosts.</div>');
+const circ=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+function eyes(x,y,shut,mad){for(const k of[-6,6]){if(shut){c.fillStyle='#12343b';c.fillRect(x+k-4,y,8,2)}else{circ(x+k,y,4,'#fff');circ(x+k+1,y+1,2,'#12343b')}if(mad){c.strokeStyle='#12343b';c.lineWidth=2;c.beginPath();c.moveTo(x+k*1.8,y-8);c.lineTo(x+k*.4,y-4);c.stroke()}}}
+const text=(s,x,y,z=18,col='#12343b')=>{c.fillStyle=col;c.font=`bold ${z}px Trebuchet MS,sans-serif`;c.textAlign='center';c.fillText(s,x,y)};
+function bedroom(){const bad=S.hearts<4,mid=S.hearts<8,toss=Math.sin(S.t*30)*S.shake*.4,morning=S.night>=4;c.save();c.beginPath();c.rect(520,8,250,128);c.clip();
+c.fillStyle=morning?'#79c7ea':'#14333a';c.fillRect(520,8,250,128);c.fillStyle='#0c2329';c.fillRect(535,18,66,56);circ(578,36,12,'#fff3b0');circ(584,32,11,'#0c2329');for(let i=0;i<6;i++)circ(540+i*11,24+(i*23)%44,1+Math.sin(S.t*3+i)*.6,'#fff');
+c.fillStyle='#6b4226';c.fillRect(555,100,200,26);c.fillRect(740,62,14,70);c.fillStyle='#eef';c.fillRect(690,82,48,20);circ(705+toss,80,19,'#f1c7a3');circ(710+toss,68,13,'#4a2d20');
+c.fillStyle=bad?'#d93a4a':'#31477c';c.beginPath();c.moveTo(560,104);c.quadraticCurveTo(625,68+toss*3,690,88);c.lineTo(690,108);c.lineTo(560,108);c.fill();
+c.strokeStyle='#3a1f14';c.lineWidth=2;for(const k of[-7,6]){c.beginPath();if(bad){circ(705+k+toss,80,3,'#12343b')}else{c.moveTo(701+k+toss,80);c.lineTo(708+k+toss,80);c.stroke()}}
+c.beginPath();c.arc(704+toss,bad?94:mid?91:86,5,bad||mid?3.4:.3,bad||mid?6:2.8);c.stroke();if(!mid)text('z z z',655-Math.sin(S.t)*6,52-Math.sin(S.t*2)*4,17,'#e8f5f6');if(bad)text('!',672,56,28,'#d93a4a');c.restore();c.strokeStyle='#0f6b73';c.lineWidth=3;c.strokeRect(520,8,250,128)}
+function draw(){c.save();c.translate((Math.random()-.5)*S.shake,(Math.random()-.5)*S.shake);c.fillStyle='#e6f1ef';c.fillRect(-20,-20,940,560);for(let i=0;i<60;i++)circ((i*149+S.t*6)%900,(i*97)%520,1+i%4,'#0f6b7314');
+c.lineCap=c.lineJoin='round';for(const[w,col]of[[48,'#0f6b73'],[34,'#59c3c9'],[4,'#bfe6e6']])for(const p of P){c.strokeStyle=col;c.lineWidth=w;c.beginPath();p.forEach(q=>c.lineTo(...q));c.stroke()}
+const beat=1+.06*Math.sin(S.t*(16-S.hearts));circ(855,245,38*beat,'#f29a8a');circ(875,272,30*beat,'#f29a8a');circ(838,280,28*beat,'#f29a8a');eyes(853,262,S.hearts>7,S.hearts<4);
+bedroom();pads.forEach(([a,b],i)=>{const g=S.G[i];if(g&&g.kind==0&&linked(i))pads.forEach(([x,y],j)=>{const o=S.G[j];if(j>i&&o&&o.kind==0&&!o.nap&&Math.hypot(x-a,y-b)<175){c.strokeStyle='#2f7fd066';c.lineWidth=3;c.setLineDash([3,9]);c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke();c.setLineDash([])}})});
+pads.forEach(([x,y],i)=>{const g=S.G[i];if(!g){c.setLineDash([5,5]);c.strokeStyle=S.power>=KIND[pick].cost?'#0f6b73':'#93abb0';c.lineWidth=3;c.beginPath();c.arc(x,y,22,0,7);c.stroke();c.setLineDash([]);return}const K=KIND[g.kind],r=17+g.lv*5;
+if(g.beam>0){c.strokeStyle=K.c;c.lineWidth=2+4*(1-g.f);c.beginPath();c.moveTo(x,y);c.lineTo(...g.to);c.stroke()}
+circ(x,y,r+6,g.out?'#55555588':K.c+'44');circ(x,y,r,g.nap||g.out?'#7b9298':K.c);eyes(x,y-4,g.nap||g.out,false);circ(x,y+9,g.f>.6?5:2,'#12343b');c.fillStyle=g.f>.7?'#e8664f':'#ffc43d';c.fillRect(x-20,y+32,40*g.f,5);
+if(g.stun>0)text('★ tap!',x,y-32,16,'#d93a4a');else if(g.nap||g.out)text('z z',x+24,y-22,15)});
+for(const e of S.E){if(e.y<0)continue;const F=FOE[e.k],r=e.k=='boss'?38:e.k=='brute'?21:e.k=='runner'?11:15,y=e.y+Math.sin(S.t*9+e.max)*3;c.globalAlpha=e.hidden?.12:1;circ(e.x,y,r+6+Math.max(0,e.huddle)*7,F.c+'55');
+c.fillStyle='#ffb02e';for(const k of e.k=='boss'?[-1,0,1]:[0]){c.beginPath();c.moveTo(e.x+k*22-r*.5,y-r*.7);c.lineTo(e.x+k*22,y-r*1.8);c.lineTo(e.x+k*22+r*.5,y-r*.7);c.fill()}circ(e.x,y,r,e.cold>0?'#9fd3e8':F.c);eyes(e.x,y-2,false,true);
+c.fillStyle='#d93a4a';if(e.hp<e.max)c.fillRect(e.x-r,y+r+3,2*r*Math.max(0,e.hp/e.max),4);c.globalAlpha=1}
+for(const q of S.fx){c.globalAlpha=q.t/.6;q.s?text(q.s,q.x,q.y,15):circ(q.x,q.y,4,q.c)}c.globalAlpha=1;
+if(S.hold&&S.water>0&&S.state=='play')for(let i=0;i<16;i++)circ(S.hold[0]+(Math.random()-.5)*100,S.hold[1]+(Math.random()-.5)*100,2+Math.random()*4,'#2f7fd088');
+if(S.dark>0){const l=document.createElement('canvas');l.width=900;l.height=520;const d=l.getContext('2d');d.fillStyle='#0c2329f2';d.fillRect(0,0,900,520);d.globalCompositeOperation='destination-out';const lamps=S.G.map((g,i)=>g&&!g.out&&!g.nap?[...pads[i],70]:null).filter(Boolean);lamps.push([855,260,70]);if(S.hold)lamps.push([...S.hold,120]);for(const[x,y,r]of lamps){d.beginPath();d.arc(x,y,r,0,7);d.fill()}c.drawImage(l,0,0)}
+c.restore();if(S.hearts<5){const v=c.createRadialGradient(450,260,150,450,260,520);v.addColorStop(0,'#ff000000');v.addColorStop(1,`rgba(255,0,40,${(5-S.hearts)*.1*(1+Math.sin(S.t*8)*.3)})`);c.fillStyle=v;c.fillRect(0,0,900,520)}
+text('❤ '+Math.max(0,S.hearts),55,32,24,'#d93a4a');text('⚡ '+Math.floor(S.power),150,32,24,'#8a6200');text('Hose',250,30);c.fillStyle='#12343b22';c.fillRect(280,17,110,14);c.fillStyle='#2f7fd0';c.fillRect(280,17,110*Math.max(0,S.water),14);text('Night '+(S.night+1),490,30,18);text('Best: '+highScore,655,30,18,'#8a6200');text('Left: '+(S.queue+S.E.length),830,30);
+if(S.warnT>0&&S.state=='play')text(S.warn,450,500,24,Math.sin(S.t*12)>0?'#d93a4a':'#12343b')}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*520/r.height]};
+cv.onpointerdown=e=>{const p=pos(e);if((S.state=='play'||S.state=='prep')&&tap(...p))return;cv.setPointerCapture(e.pointerId);S.hold=p};cv.onpointermove=e=>{if(S.hold)S.hold=pos(e)};cv.onpointerup=cv.onpointercancel=()=>S.hold=null;
+let last=0;requestAnimationFrame(function f(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!document.hidden){update(dt);if(S.state=='play'&&(heart-=dt)<0){heart=.25+S.hearts*.11;if(S.hearts<7)beep(55,.18)}draw()}requestAnimationFrame(f)});
+S=fresh();howTo();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+
+</body></html>
